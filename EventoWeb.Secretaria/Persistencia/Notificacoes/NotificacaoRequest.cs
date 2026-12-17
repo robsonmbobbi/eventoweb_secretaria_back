@@ -10,5 +10,10 @@ namespace EventoWeb.Secretaria.Persistencia.Notificacoes
         public string? TemplateAssunto { get; set; }
         public string TemplateConteudo { get; set; } = "";
         public string? DadosJson { get; set; }
+
+        // Só WhatsApp: nome e idioma do template aprovado na Meta.
+        public string? TemplateWhatsapp { get; set; }
+        public string? IdiomaTemplateWhatsapp { get; set; }
+        public List<NotificacaoAnexo> Anexos { get; set; } = [];
     }
 }

@@ -26,7 +26,8 @@ namespace eventoweb_secretaria_back.Controllers
         [Authorize("Bearer")]
         public DTOResultadoPedido Incluir([FromBody] DTOPedidoInclusao dto)
         {
-            return m_AppInclusao.Incluir(dto);
+            // A secretaria não coleta dados de cartão: o operador repassa o link ao pagador.
+            return m_AppInclusao.Incluir(dto, ipRemoto: null, permitirLinkPagamento: true);
         }
     }
 }

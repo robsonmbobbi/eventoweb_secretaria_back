@@ -1,4 +1,5 @@
 using System.Text.Json;
+using EventoWeb.Comum.Negocio.Entidades;
 using EventoWeb.Comum.Negocio.Entidades.Notificacoes;
 using EventoWeb.Comum.Negocio.Servicos.Notificacoes;
 using RabbitMQ.Client;
@@ -19,26 +20,70 @@ namespace EventoWeb.Secretaria.Persistencia.Notificacoes
             m_Configuracao = configuracao;
         }
 
-        public async Task Enviar(MensagemNotificacao mensagem)
+        // Não é async de propósito: o chamador não aguarda a Task. As entidades (incl. lazy load dos
+        // anexos) são lidas aqui, com a sessão NHibernate ainda aberta, e um erro de montagem é lançado
+        // direto para o EnviarERegistrar gravá-lo como FilaErro.
+        public Task Enviar(MensagemNotificacao mensagem)
         {
-            var canal = await ObterCanalAsync();
-
-            var request = new NotificacaoRequest
-            {
-                Id = Guid.NewGuid(),
-                Meio = mensagem.Modelo.Meio,
-                Destinatario = mensagem.Destinatario.Valor,
-                TemplateAssunto = mensagem.Modelo.Assunto?.Valor,
-                TemplateConteudo = mensagem.Modelo.Mensagem.Valor,
-                DadosJson = mensagem.VariaveisJson?.Valor
-            };
-
-            var corpo = JsonSerializer.SerializeToUtf8Bytes(request);
+            var corpo = JsonSerializer.SerializeToUtf8Bytes(CriarRequest(mensagem));
             var propriedades = new BasicProperties
             {
                 CorrelationId = mensagem.Id.ToString(),
                 ReplyTo = m_Configuracao.ResponseQueueName
             };
+
+            return PublicarAsync(propriedades, corpo);
+        }
+
+        private static NotificacaoRequest CriarRequest(MensagemNotificacao mensagem)
+        {
+            var modelo = mensagem.Modelo;
+            var request = new NotificacaoRequest
+            {
+                Id = Guid.NewGuid(),
+                Meio = modelo.Meio,
+                Destinatario = mensagem.Destinatario.Valor,
+                DadosJson = mensagem.VariaveisJson?.Valor,
+                Anexos = [.. modelo.Anexos.Select(anexo => new NotificacaoAnexo
+                {
+                    NomeArquivo = anexo.NomeArquivo.Valor,
+                    MimeType = ObterMimeType(anexo.Arquivo.Tipo),
+                    Conteudo = anexo.Arquivo.Arquivo
+                })]
+            };
+
+            switch (modelo)
+            {
+                case ModeloMensagemEmail email:
+                    request.TemplateAssunto = email.Assunto?.Valor;
+                    request.TemplateConteudo = email.Mensagem.Valor;
+                    break;
+                case ModeloMensagemWhatsapp whatsapp:
+                    // O texto vive no template aprovado na Meta; o worker ignora TemplateConteudo.
+                    // Modelos anteriores à Migracao04 podem estar sem o nome do template.
+                    request.TemplateWhatsapp = whatsapp.NomeTemplate?.Valor
+                        ?? throw new InvalidOperationException($"O modelo de WhatsApp '{modelo.Nome.Valor}' não tem o nome do template da Meta.");
+                    request.IdiomaTemplateWhatsapp = whatsapp.IdiomaTemplate?.Valor ?? ModeloMensagemWhatsapp.IdiomaPadrao;
+                    request.Destinatario = "55" + request.Destinatario;
+                    break;
+                default:
+                    throw new NotSupportedException($"Modelo de mensagem não suportado: {modelo.GetType().Name}");
+            }
+
+            return request;
+        }
+
+        private static string ObterMimeType(EnumTipoArquivoBinario tipo) => tipo switch
+        {
+            EnumTipoArquivoBinario.PDF => "application/pdf",
+            EnumTipoArquivoBinario.ImagemPNG => "image/png",
+            EnumTipoArquivoBinario.ImagemJPEG => "image/jpeg",
+            _ => "application/octet-stream"
+        };
+
+        private async Task PublicarAsync(BasicProperties propriedades, byte[] corpo)
+        {
+            var canal = await ObterCanalAsync();
 
             await m_SemaforoPublicacao.WaitAsync();
             try
