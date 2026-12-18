@@ -18,3 +18,8 @@
 EventoWeb.Secretaria/bin/
 EventoWeb.Secretaria.Relatorios/bin/
 EventoWeb.Secretaria.WS/bin/
+
+# Configurações locais com dados reais (não versionar)
+EventoWeb.Secretaria.WS/appsettings.*.json
+EventoWeb.Secretaria.WS/Logs/
+.DS_Store
