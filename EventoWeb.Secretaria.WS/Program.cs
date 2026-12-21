@@ -15,6 +15,7 @@ using EventoWeb.Comum.Persistencia.MigracoesBD;
 using EventoWeb.Secretaria.Aplicacao.Atividades;
 using EventoWeb.Secretaria.Aplicacao.Contas;
 using EventoWeb.Secretaria.Aplicacao.ContasBancarias;
+using EventoWeb.Secretaria.Aplicacao.Eventos;
 using EventoWeb.Secretaria.Aplicacao.Inscricoes;
 using EventoWeb.Secretaria.Aplicacao.Pedidos;
 using EventoWeb.Secretaria.Aplicacao.Quartos;
@@ -45,7 +46,7 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
     ContentRootPath = AppContext.BaseDirectory,
     Args = args,
-    ApplicationName = System.Diagnostics.Process.GetCurrentProcess().ProcessName
+    ApplicationName = typeof(Program).Assembly.GetName().Name
 });
 
 var configuracao = new ConfiguracaoAutorizacao();
@@ -151,6 +152,7 @@ builder.Services.AddScoped(p => p.GetRequiredService<ContextoSecretariaNH>().Con
 builder.Services.AddScoped(p => p.GetRequiredService<ContextoSecretariaNH>().ContasBancarias);
 builder.Services.AddScoped(p => p.GetRequiredService<ContextoSecretariaNH>().Atividades);
 builder.Services.AddScoped(p => p.GetRequiredService<ContextoSecretariaNH>().Quartos);
+builder.Services.AddScoped(p => p.GetRequiredService<ContextoSecretariaNH>().EventosDependencias);
 
 builder.Services.AddScoped<IEnumerable<IValidacao<Inscricao>>>(provider =>
 {
@@ -173,6 +175,9 @@ builder.Services.AddScoped<SrvNotificacaoInscricao>();
 builder.Services.AddScoped<AppEventoListagem>();
 builder.Services.AddScoped<AppEventoCalcularIdade>();
 builder.Services.AddScoped<AppEventoObtencao>();
+builder.Services.AddScoped<AppEventoInclusao>();
+builder.Services.AddScoped<AppEventoAlteracao>();
+builder.Services.AddScoped<AppEventoExclusao>();
 builder.Services.AddScoped<AppContaBancariaListagem>();
 builder.Services.AddScoped<AppInscricaoInclusao>();
 builder.Services.AddScoped<AppInscricaoAtualizacao>();

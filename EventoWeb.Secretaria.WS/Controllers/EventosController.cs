@@ -1,5 +1,6 @@
-﻿using EventoWeb.Comum.Aplicacao.Eventos;
+using EventoWeb.Comum.Aplicacao.Eventos;
 using EventoWeb.Comum.Negocio.Repositorios;
+using EventoWeb.Secretaria.Aplicacao.Eventos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,53 +9,44 @@ namespace eventoweb_secretaria_back.Controllers
     [Produces("application/json")]
     [Route("api/[controller]")]
     [ApiController]
-    public class EventosController : ControllerBase
+    public class EventosController(
+        AppEventoListagem appListagem,
+        AppEventoObtencao appObtencao,
+        AppEventoInclusao appInclusao,
+        AppEventoAlteracao appAlteracao,
+        AppEventoExclusao appExclusao) : ControllerBase
     {
-        private AppEventoListagem mAppListagem;
-
-        public EventosController(AppEventoListagem appListagem)
-        {
-            mAppListagem = appListagem;
-        }
-
         // GET api/eventos/obter-todos
         [HttpGet("obter-todos")]
         [Authorize("Bearer")]
         public ActionResult<IEnumerable<DTOEvento>> Get()
         {
-            return Ok(mAppListagem.Listar(EnumFiltroListagemEventos.Todos));
+            return Ok(appListagem.Listar(EnumFiltroListagemEventos.Todos));
         }
 
-        /*
         // GET api/eventos/obter-id/5
         [HttpGet("obter-id/{id}")]
         [Authorize("Bearer")]
-        public ActionResult<DTOEventoCompleto> Get(int id)
+        public ActionResult<DTOEvento> Get(int id)
         {
-            return mAppListagem.ObterPorId(id);
-        }
-
-        [HttpGet("obter-para-inscricao/{id}")]
-        [Authorize("Bearer")]
-        public ActionResult<DTOEventoCompletoInscricao> GetCompletoInscricao(int id)
-        {
-            return mAppListagem.ObterPorIdCompletoInscricao(id);
+            var evento = appObtencao.Obter(id);
+            return evento == null ? NotFound() : Ok(evento);
         }
 
         // POST api/eventos/incluir
         [HttpPost("incluir")]
         [Authorize("Bearer")]
-        public DTOId Post([FromBody] DTOEvento eventoDTO)
+        public DTOEvento Post([FromBody] DTOEvento eventoDTO)
         {
-            return mAppListagem.Incluir(eventoDTO);
+            return appInclusao.Incluir(eventoDTO);
         }
 
         // PUT api/eventos/atualizar/5
         [HttpPut("atualizar/{id}")]
         [Authorize("Bearer")]
-        public void Put(int id, [FromBody] DTOEvento eventoDTO)
+        public DTOEvento Put(int id, [FromBody] DTOEvento eventoDTO)
         {
-            mAppListagem.Atualizar(id, eventoDTO);
+            return appAlteracao.Alterar(id, eventoDTO);
         }
 
         // DELETE api/eventos/excluir/5
@@ -62,7 +54,7 @@ namespace eventoweb_secretaria_back.Controllers
         [Authorize("Bearer")]
         public void Delete(int id)
         {
-            mAppListagem.Excluir(id);
-        }*/
+            appExclusao.Excluir(id);
+        }
     }
 }
