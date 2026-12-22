@@ -24,6 +24,7 @@ using EventoWeb.Secretaria.Aplicacao.Seguranca;
 using EventoWeb.Secretaria.Negocio.Entidades.Atividades;
 using EventoWeb.Secretaria.Negocio.Entidades.Quartos;
 using EventoWeb.Secretaria.Negocio.Servicos.Contas;
+using EventoWeb.Secretaria.Negocio.Servicos.Eventos;
 using EventoWeb.Secretaria.Negocio.Servicos.Notificacoes.Pagamentos;
 using EventoWeb.Secretaria.Negocio.Servicos.RegistroIntegracao;
 using EventoWeb.Secretaria.Persistencia.Mapeamentos;
@@ -153,6 +154,7 @@ builder.Services.AddScoped(p => p.GetRequiredService<ContextoSecretariaNH>().Con
 builder.Services.AddScoped(p => p.GetRequiredService<ContextoSecretariaNH>().Atividades);
 builder.Services.AddScoped(p => p.GetRequiredService<ContextoSecretariaNH>().Quartos);
 builder.Services.AddScoped(p => p.GetRequiredService<ContextoSecretariaNH>().EventosDependencias);
+builder.Services.AddScoped(p => p.GetRequiredService<ContextoSecretariaNH>().EventosCopia);
 
 builder.Services.AddScoped<IEnumerable<IValidacao<Inscricao>>>(provider =>
 {
@@ -171,6 +173,7 @@ builder.Services.AddScoped<SrvCriacaoRegistroIntegracao>();
 builder.Services.AddScoped<SrvConsultaRegistroIntegracao>();
 builder.Services.AddScoped<SrvNotificacaoNovoPagamento>();
 builder.Services.AddScoped<SrvNotificacaoInscricao>();
+builder.Services.AddScoped<SrvCopiaEvento>();
 
 builder.Services.AddScoped<AppEventoListagem>();
 builder.Services.AddScoped<AppEventoCalcularIdade>();
@@ -178,6 +181,7 @@ builder.Services.AddScoped<AppEventoObtencao>();
 builder.Services.AddScoped<AppEventoInclusao>();
 builder.Services.AddScoped<AppEventoAlteracao>();
 builder.Services.AddScoped<AppEventoExclusao>();
+builder.Services.AddScoped<AppEventoCopia>();
 builder.Services.AddScoped<AppContaBancariaListagem>();
 builder.Services.AddScoped<AppInscricaoInclusao>();
 builder.Services.AddScoped<AppInscricaoAtualizacao>();

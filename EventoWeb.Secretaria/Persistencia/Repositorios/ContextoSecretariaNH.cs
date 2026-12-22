@@ -21,4 +21,5 @@ public class ContextoSecretariaNH : ContextoNH
     public IAtividades Atividades => new AtividadesNH(m_Sessao);
     public IQuartos Quartos => new QuartosNH(m_Sessao);
     public IEventosDependencias EventosDependencias => new EventosDependenciasNH(m_Sessao);
+    public IEventosCopia EventosCopia => new EventosCopiaNH(m_Sessao);
 }

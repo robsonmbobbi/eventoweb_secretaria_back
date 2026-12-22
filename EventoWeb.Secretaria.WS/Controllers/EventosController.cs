@@ -14,7 +14,8 @@ namespace eventoweb_secretaria_back.Controllers
         AppEventoObtencao appObtencao,
         AppEventoInclusao appInclusao,
         AppEventoAlteracao appAlteracao,
-        AppEventoExclusao appExclusao) : ControllerBase
+        AppEventoExclusao appExclusao,
+        AppEventoCopia appCopia) : ControllerBase
     {
         // GET api/eventos/obter-todos
         [HttpGet("obter-todos")]
@@ -39,6 +40,14 @@ namespace eventoweb_secretaria_back.Controllers
         public DTOEvento Post([FromBody] DTOEvento eventoDTO)
         {
             return appInclusao.Incluir(eventoDTO);
+        }
+
+        // POST api/eventos/copiar/5
+        [HttpPost("copiar/{idOrigem}")]
+        [Authorize("Bearer")]
+        public DTOEvento Copiar(int idOrigem, [FromBody] DTOEvento eventoDTO)
+        {
+            return appCopia.Copiar(idOrigem, eventoDTO);
         }
 
         // PUT api/eventos/atualizar/5

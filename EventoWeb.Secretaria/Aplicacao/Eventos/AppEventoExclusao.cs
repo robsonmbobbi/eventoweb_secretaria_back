@@ -13,12 +13,13 @@ public class AppEventoExclusao(IContexto contexto, IEventos eventos, IEventosDep
         {
             var evento = ObterOuExcecao(id);
 
-            var vinculos = dependencias.ListarDependencias(id);
-            if (vinculos.Count > 0)
+            var inscricoes = dependencias.ContarInscricoes(id);
+            if (inscricoes > 0)
                 throw new Exception(
-                    "Este evento não pode ser excluído porque já tem dados cadastrados: " +
-                    string.Join(", ", vinculos.Select(v => $"{v.Quantidade} {v.Descricao}")) + ".");
+                    $"Este evento não pode ser excluído porque tem {inscricoes} " +
+                    (inscricoes == 1 ? "inscrição cadastrada." : "inscrições cadastradas."));
 
+            dependencias.ExcluirDadosVinculados(id);
             Eventos.Excluir(evento);
         });
     }
