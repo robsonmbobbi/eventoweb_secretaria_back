@@ -22,7 +22,11 @@ public class AppContaLiquidacao : AppBase
             m_Servico.Liquidar(
                 dto.IdConta,
                 dto.IdContaBancaria,
-                dto.Valor
+                dto.Valor,
+                dto.Data,
+                dto.Multa,
+                dto.Juros,
+                dto.Desconto
             );
         });
     }

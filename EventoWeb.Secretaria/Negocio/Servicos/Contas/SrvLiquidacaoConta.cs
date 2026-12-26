@@ -18,44 +18,60 @@ public class SrvLiquidacaoConta
         m_ContasBancarias = contasBancarias ?? throw new ArgumentNullException(nameof(contasBancarias));
     }
 
-    public void Liquidar(int idConta, int idContaBancaria, decimal valorPago)
+    /// <summary>
+    /// Registra um recebimento/pagamento na conta. Com encargos explícitos (multa, juros, desconto),
+    /// abate <c>valor − multa − juros + desconto</c> do saldo; sem eles, a diferença entre o valor e o
+    /// saldo vira juros (a mais) ou desconto (a menos), quitando a conta.
+    /// </summary>
+    public void Liquidar(int idConta, int idContaBancaria, decimal valorPago,
+        DateTime? data = null, decimal? multa = null, decimal? juros = null, decimal? desconto = null)
     {
-        // 1. Obter e validar Conta
-        var conta = m_Contas.Obter(idConta) 
+        var conta = m_Contas.Obter(idConta)
             ?? throw new Exception($"Conta com ID {idConta} não encontrada");
-        
-        // 2. Obter e validar ContaBancaria
+
         var contaBancaria = m_ContasBancarias.Obter(idContaBancaria)
-            ?? throw new Exception($"Conta Bancária com ID {idContaBancaria} não encontrada");
-        
-        // 3. Calcular diferença
-        decimal diferenca = valorPago - conta.Valor.Valor;
-        
-        ValorMonetario? juros = null;
-        ValorMonetario? desconto = null;
-        
-        if (diferenca > 0)
+            ?? throw new Exception("Selecione a conta bancária.");
+
+        if (valorPago < 0)
+            throw new Exception("O valor não pode ser negativo.");
+
+        ValorMonetario? vMulta = null, vJuros = null, vDesconto = null;
+
+        if (multa == null && juros == null && desconto == null)
         {
-            // Valor pago > Saldo da conta
-            juros = new ValorMonetario(diferenca);
+            var diferenca = valorPago - conta.Saldo;
+            if (diferenca > 0)
+                vJuros = new ValorMonetario(diferenca);
+            else if (diferenca < 0)
+                vDesconto = new ValorMonetario(Math.Abs(diferenca));
         }
-        else if (diferenca < 0)
+        else
         {
-            // Valor pago < Saldo da conta
-            desconto = new ValorMonetario(Math.Abs(diferenca));
+            if (multa < 0 || juros < 0 || desconto < 0)
+                throw new Exception("Multa, juros e desconto não podem ser negativos.");
+
+            var abatido = valorPago - (multa ?? 0) - (juros ?? 0) + (desconto ?? 0);
+            if (abatido <= 0)
+                throw new Exception("O valor recebido, descontados multa e juros, deve abater algum valor da conta.");
+            if (abatido > conta.Saldo)
+                throw new Exception(
+                    $"O valor abatido (R$ {abatido:N2}) é maior que o saldo da conta (R$ {conta.Saldo:N2}). " +
+                    "Lance a diferença como juros ou multa.");
+
+            vMulta = multa > 0 ? new ValorMonetario(multa.Value) : null;
+            vJuros = juros > 0 ? new ValorMonetario(juros.Value) : null;
+            vDesconto = desconto > 0 ? new ValorMonetario(desconto.Value) : null;
         }
-        
-        // 4. Adicionar transação à conta
+
         conta.AdicionarTransacao(
             contaBancaria,
-            DateTime.Now,
+            data ?? DateTime.Now,
             new ValorMonetario(valorPago),
-            null,  // multa
-            juros,
-            desconto
+            vMulta,
+            vJuros,
+            vDesconto
         );
-        
-        // 5. Persistir
+
         m_Contas.Atualizar(conta);
     }
 }

@@ -22,4 +22,7 @@ public class ContextoSecretariaNH : ContextoNH
     public IQuartos Quartos => new QuartosNH(m_Sessao);
     public IEventosDependencias EventosDependencias => new EventosDependenciasNH(m_Sessao);
     public IEventosCopia EventosCopia => new EventosCopiaNH(m_Sessao);
+    public ITransacoes Transacoes => new TransacoesNH(m_Sessao);
+    public IContasFinanceiras ContasFinanceiras => new ContasFinanceirasNH(m_Sessao);
+    public IIntegradoresFinanceiros IntegradoresFinanceiros => new IntegradoresFinanceirosNH(m_Sessao);
 }
