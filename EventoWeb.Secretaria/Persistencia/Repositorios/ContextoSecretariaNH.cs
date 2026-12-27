@@ -25,4 +25,6 @@ public class ContextoSecretariaNH : ContextoNH
     public ITransacoes Transacoes => new TransacoesNH(m_Sessao);
     public IContasFinanceiras ContasFinanceiras => new ContasFinanceirasNH(m_Sessao);
     public IIntegradoresFinanceiros IntegradoresFinanceiros => new IntegradoresFinanceirosNH(m_Sessao);
+    public IModelosMensagemSecretaria ModelosMensagemSecretaria => new ModelosMensagemSecretariaNH(m_Sessao);
+    public IMensagensNotificacaoSecretaria MensagensNotificacaoSecretaria => new MensagensNotificacaoSecretariaNH(m_Sessao);
 }

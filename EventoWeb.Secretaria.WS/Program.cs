@@ -18,6 +18,7 @@ using EventoWeb.Secretaria.Aplicacao.ContasBancarias;
 using EventoWeb.Secretaria.Aplicacao.Eventos;
 using EventoWeb.Secretaria.Aplicacao.Financeiro;
 using EventoWeb.Secretaria.Aplicacao.FormasPagamento;
+using EventoWeb.Secretaria.Aplicacao.Notificacoes;
 using EventoWeb.Secretaria.Aplicacao.IntegracoesFinanceiras;
 using EventoWeb.Secretaria.Aplicacao.Movimentacoes;
 using EventoWeb.Secretaria.Aplicacao.Inscricoes;
@@ -162,6 +163,8 @@ builder.Services.AddScoped(p => p.GetRequiredService<ContextoSecretariaNH>().Eve
 builder.Services.AddScoped(p => p.GetRequiredService<ContextoSecretariaNH>().Transacoes);
 builder.Services.AddScoped(p => p.GetRequiredService<ContextoSecretariaNH>().ContasFinanceiras);
 builder.Services.AddScoped(p => p.GetRequiredService<ContextoSecretariaNH>().IntegradoresFinanceiros);
+builder.Services.AddScoped(p => p.GetRequiredService<ContextoSecretariaNH>().ModelosMensagemSecretaria);
+builder.Services.AddScoped(p => p.GetRequiredService<ContextoSecretariaNH>().MensagensNotificacaoSecretaria);
 
 builder.Services.AddScoped<IEnumerable<IValidacao<Inscricao>>>(provider =>
 {
@@ -216,6 +219,8 @@ builder.Services.AddScoped<AppFormaPagamentoCadastro>();
 builder.Services.AddScoped<AppIntegradorFinanceiroCadastro>();
 builder.Services.AddScoped<AppMovimentacao>();
 builder.Services.AddScoped<AppFinanceiroResumo>();
+builder.Services.AddScoped<AppModeloMensagemCadastro>();
+builder.Services.AddScoped<AppMensagemNotificacaoGestao>();
 builder.Services.AddScoped<AppUsuarioAutenticacao>();
 
 // Relatórios
