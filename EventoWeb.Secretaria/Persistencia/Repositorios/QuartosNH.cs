@@ -1,4 +1,5 @@
-﻿using EventoWeb.Comum.Persistencia.Repositorios;
+﻿using EventoWeb.Comum.Negocio.Entidades;
+using EventoWeb.Comum.Persistencia.Repositorios;
 using EventoWeb.Secretaria.Negocio.Entidades.Quartos;
 using EventoWeb.Secretaria.Negocio.Repositorios;
 using NHibernate;
@@ -41,6 +42,14 @@ namespace EventoWeb.Secretaria.Persistencia.Repositorios
                 .Left.JoinQueryOver(x => x.Inscritos)
                 .TransformUsing(Transformers.DistinctRootEntity)
                 .List();
+        }
+
+        public void PrecarregarPessoas(int idEvento)
+        {
+            Sessao
+                .CreateQuery($"select x.Pessoa from {typeof(Inscricao).FullName} x where x.Evento.Id = :idEvento and x.DormeEvento = true")
+                .SetInt32("idEvento", idEvento)
+                .List<Pessoa>();
         }
 
         public Quarto? BuscarQuartoDoInscrito(int idEvento, int idInscricao)

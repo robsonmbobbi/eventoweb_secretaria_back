@@ -234,7 +234,8 @@ builder.Services.AddScoped<IGeradorEtiqueta<IEnumerable<DadosCadernoInscrito>>, 
 builder.Services.AddScoped<AppEtiquetasCaderninho>();
 
 // Quartos
-builder.Services.AddScoped<AppDivisaoAutomaticaQuartos>();
+builder.Services.AddScoped<AppQuartoCadastro>();
+builder.Services.AddScoped<AppDivisaoQuartos>();
 
 // Atividades
 builder.Services.AddScoped<AppDivisaoAutomaticaAtividades>();

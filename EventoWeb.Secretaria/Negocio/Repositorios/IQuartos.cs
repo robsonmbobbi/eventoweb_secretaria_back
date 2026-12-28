@@ -8,6 +8,8 @@ namespace EventoWeb.Secretaria.Negocio.Repositorios
         IList<Quarto> ListarTodosQuartosPorEvento(int idEvento);
         Quarto ObterQuartoPorIdEventoEQuarto(int idEvento, int idQuarto);
         IList<Quarto> ListarTodosQuartosPorEventoComParticipantes(int idEvento);
+        /// <summary>Traz de uma vez, para a sessão, as pessoas de quem dorme no evento.</summary>
+        void PrecarregarPessoas(int idEvento);
         Quarto? BuscarQuartoDoInscrito(int idEvento, int idInscricao);
         Boolean HaOutroQuartoComCapacidadeInfinita(Quarto quarto);
     }

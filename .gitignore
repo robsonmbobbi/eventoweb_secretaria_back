@@ -18,6 +18,8 @@
 EventoWeb.Secretaria/bin/
 EventoWeb.Secretaria.Relatorios/bin/
 EventoWeb.Secretaria.WS/bin/
+EventoWeb.Secretaria.Testes/bin/
+EventoWeb.Secretaria.Testes/obj/
 
 # Configurações locais com dados reais (não versionar)
 EventoWeb.Secretaria.WS/appsettings.*.json
