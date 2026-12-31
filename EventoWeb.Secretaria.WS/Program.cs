@@ -238,7 +238,8 @@ builder.Services.AddScoped<AppQuartoCadastro>();
 builder.Services.AddScoped<AppDivisaoQuartos>();
 
 // Atividades
-builder.Services.AddScoped<AppDivisaoAutomaticaAtividades>();
+builder.Services.AddScoped<AppAtividadeCadastro>();
+builder.Services.AddScoped<AppDivisaoAtividades>();
 
 builder.Services.AddAuthentication(authOptions =>
 {

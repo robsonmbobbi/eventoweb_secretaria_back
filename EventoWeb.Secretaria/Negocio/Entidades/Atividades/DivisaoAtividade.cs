@@ -1,145 +1,176 @@
-﻿using EventoWeb.Comum.Negocio.Entidades;
+using EventoWeb.Comum.Negocio.Entidades;
 using EventoWeb.Comum.Negocio.ObjetosValor;
-using System.Linq;
 
 namespace EventoWeb.Secretaria.Negocio.Entidades.Atividades
 {
-    public class DivisaoAtividade: Entidade
+    /// <summary>
+    /// Sala, turma ou oficina de uma atividade. As vagas e o número par valem só para os participantes:
+    /// o coordenador não ocupa vaga e pode ser de qualquer idade ou tipo.
+    /// </summary>
+    public class DivisaoAtividade : Entidade
     {
         private Atividade m_Atividade;
         private string m_Nome;
         private IList<DivisaoAtividadeParticipante> m_Participantes;
         private IntervaloInteiroPositivo? m_FaixaEtaria;
-        private bool m_DeveSerParNumeroTotalParticipantes;
-        private int? m_NumeroTotalParticipantes;
-        private int? m_NumeroMinimoParticipantes;
 
         public DivisaoAtividade(Atividade atividade, string nome)
         {
-            m_Participantes = new List<DivisaoAtividadeParticipante>();
-
-            if (atividade == null)
-                throw new ArgumentNullException(nameof(atividade), $"{nameof(atividade)} não pode ser nulo.");
-
-            m_Atividade = atividade;
+            m_Participantes = [];
+            m_Atividade = atividade ?? throw new ArgumentNullException(nameof(atividade));
             Nome = nome;
         }
 
         protected DivisaoAtividade() { }
 
-        public virtual Atividade Atividade { get { return m_Atividade; } }
+        public virtual Atividade Atividade => m_Atividade;
 
-        public virtual string Nome 
+        public virtual string Nome
         {
-            get { return m_Nome; }
-            set 
-            { 
-                if (String.IsNullOrEmpty(value))
-                    throw new ArgumentNullException("Nome","O nome não pode ser vazio.");
+            get => m_Nome;
+            set
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                    throw new ArgumentException("O nome da divisão não pode ser vazio.");
 
-                m_Nome = value; 
+                if (value.Length > 200)
+                    throw new ArgumentException("O nome da divisão não pode ter mais de 200 caracteres.");
+
+                m_Nome = value;
             }
         }
 
-        public virtual IEnumerable<DivisaoAtividadeParticipante> Participantes { get { return m_Participantes; } }
+        /// <summary>Coordenadores e participantes.</summary>
+        public virtual IEnumerable<DivisaoAtividadeParticipante> Participantes => m_Participantes;
 
+        public virtual IEnumerable<DivisaoAtividadeParticipante> Coordenadores =>
+            m_Participantes.Where(x => x.EhCoordenador);
+
+        public virtual IEnumerable<DivisaoAtividadeParticipante> ParticipantesNaoCoordenadores =>
+            m_Participantes.Where(x => !x.EhCoordenador);
+
+        /// <summary>Nula quando aceita todas as idades.</summary>
         public virtual IntervaloInteiroPositivo? FaixaEtaria
         {
-            get { return m_FaixaEtaria; }
+            get => m_FaixaEtaria;
             set
             {
+                if (ParticipantesNaoCoordenadores.Any(x => !DentroDaFaixa(x.Inscricao, value)))
+                    throw new ArgumentException(
+                        "Há participantes nesta divisão fora da nova faixa etária. Mova-os antes de alterar.");
+
                 m_FaixaEtaria = value;
             }
         }
 
-        public virtual bool DeveSerParNumeroTotalParticipantes
+        public virtual bool DeveSerParNumeroTotalParticipantes { get; protected set; }
+
+        /// <summary>Vagas para participantes; nulo quando não há limite.</summary>
+        public virtual int? NumeroTotalParticipantes { get; protected set; }
+
+        public virtual void DefinirVagas(int? vagas, bool deveSerPar)
         {
-            get => m_DeveSerParNumeroTotalParticipantes; 
-            set => m_DeveSerParNumeroTotalParticipantes = value;
+            if (vagas <= 0)
+                throw new ArgumentException("O número de vagas deve ser maior que zero.");
+
+            if (deveSerPar && vagas % 2 != 0 && vagas != null)
+                throw new ArgumentException("O número de vagas deve ser par.");
+
+            var ocupadas = ParticipantesNaoCoordenadores.Count();
+            if (vagas < ocupadas)
+                throw new ArgumentException(
+                    $"Há {ocupadas} participante(s) nesta divisão. Mova alguém antes de reduzir as vagas.");
+
+            NumeroTotalParticipantes = vagas;
+            DeveSerParNumeroTotalParticipantes = deveSerPar;
         }
 
-        public virtual int? NumeroTotalParticipantes
-        {
-            get { return m_NumeroTotalParticipantes; }
-            set
-            {
-                if (value != null && DeveSerParNumeroTotalParticipantes && value % 2 != 0)
-                    throw new ArgumentException("O número de participantes deve ser par.", "NumeroTotalParticipantes");
+        public virtual bool TemVaga =>
+            NumeroTotalParticipantes == null || ParticipantesNaoCoordenadores.Count() < NumeroTotalParticipantes;
 
-                m_NumeroTotalParticipantes = value;
-            }
+        public virtual bool AceitaIdadeDe(Inscricao inscricao) => DentroDaFaixa(inscricao, m_FaixaEtaria);
+
+        public virtual DivisaoAtividadeParticipante? Obter(Inscricao inscricao) =>
+            m_Participantes.FirstOrDefault(x => x.Inscricao.Equals(inscricao));
+
+        public virtual void AdicionarParticipante(Inscricao inscricao)
+        {
+            ValidarInclusao(inscricao);
+            ValidarParticipante(inscricao);
+            m_Participantes.Add(new DivisaoAtividadeParticipante(this, inscricao, false));
         }
 
-        public virtual int? NumeroMinimoParticipantes
+        public virtual void AdicionarCoordenador(Inscricao inscricao)
         {
-            get { return m_NumeroMinimoParticipantes; }
-            set
-            {
-                if (value != null && DeveSerParNumeroTotalParticipantes && value % 2 != 0)
-                    throw new ArgumentException("O número de participantes deve ser par.", nameof(NumeroMinimoParticipantes));
-
-                m_NumeroMinimoParticipantes = value;
-            }
+            ValidarInclusao(inscricao);
+            ValidarCoordenador(inscricao);
+            m_Participantes.Add(new DivisaoAtividadeParticipante(this, inscricao, true));
         }
 
-
-
-        public virtual void AdicionarParticipante(Inscricao participante, bool ehCoordenador = false)
+        /// <summary>Quem deixa a coordenação passa a ocupar uma vaga e precisa atender às regras da divisão.</summary>
+        public virtual void DefinirCoordenacao(DivisaoAtividadeParticipante participante, bool ehCoordenador)
         {
-            ValidarSeParticipanteEhNulo(participante);
-            ValidarSeParticipanteEhMesmoEvento(participante);
+            if (participante.EhCoordenador == ehCoordenador)
+                return;
 
-            if (!ehCoordenador)
-            {
-                var idade = DataAniversario.ObterIdadeAnos(participante.Pessoa.DataNascimento!.Data, m_Atividade.Evento.PeriodoRealizacaoEvento.DataInicial);
+            if (ehCoordenador)
+                ValidarCoordenador(participante.Inscricao);
+            else
+                ValidarParticipante(participante.Inscricao);
 
-                if (m_FaixaEtaria != null &&
-                    (idade < m_FaixaEtaria!.Minimo ||
-                    idade > m_FaixaEtaria!.Maximo))
-                    throw new ArgumentException("Participante fora da faixa etária definida para esta sala.");
-            }
-
-            if (!EstaNaListaDeParticipantes(participante))
-                m_Participantes.Add(new DivisaoAtividadeParticipante(this, participante, ehCoordenador));
+            participante.EhCoordenador = ehCoordenador;
         }
 
         public virtual void RemoverParticipante(DivisaoAtividadeParticipante participante)
         {
-            ValidarSeParticipanteEhNulo(participante.Inscricao);
-
-            if (!EstaNaListaDeParticipantes(participante.Inscricao))
-                throw new ArgumentException("Participante não existe na lista de participantes desta atividade.", nameof(participante));
-
-            m_Participantes.Remove(participante);
-        }
-
-        public virtual void RemoverTodosParticipantes()
-        {
-            m_Participantes.Clear();
+            if (!m_Participantes.Remove(participante))
+                throw new ArgumentException("Esta pessoa não está nesta divisão.");
         }
 
         public virtual void RemoverTodosParticipantesNaoCoordenadores()
         {
-            var coordenadores = m_Participantes.Where(x => x.EhCoordenador).ToList();
-            m_Participantes.Clear();
-            foreach (var coordenador in coordenadores)
-                m_Participantes.Add(coordenador);
+            foreach (var participante in ParticipantesNaoCoordenadores.ToList())
+                m_Participantes.Remove(participante);
         }
 
-        public virtual bool EstaNaListaDeParticipantes(Inscricao participante)
+        /// <summary>Lança exceção se a pessoa não puder ocupar uma vaga desta divisão.</summary>
+        public virtual void ValidarParticipante(Inscricao inscricao)
         {
-            return m_Participantes.Any(x => x.Inscricao == participante);
+            var nome = inscricao.Pessoa.Nome.Valor;
+
+            if (!m_Atividade.AceitaParticipante(inscricao))
+                throw new ArgumentException($"{nome} não é do público desta atividade.");
+
+            if (!AceitaIdadeDe(inscricao))
+                throw new ArgumentException($"{nome} está fora da faixa etária de {Nome}.");
+
+            if (!TemVaga)
+                throw new ArgumentException($"{Nome} não tem vaga. Escolha outra divisão.");
         }
 
-        private void ValidarSeParticipanteEhNulo(Inscricao participante)
+        private static void ValidarCoordenador(Inscricao inscricao)
         {
-            ArgumentNullException.ThrowIfNull(participante);
+            if (inscricao is InscricaoInfantil)
+                throw new ArgumentException("Uma criança não pode ser coordenadora.");
         }
 
-        private void ValidarSeParticipanteEhMesmoEvento(Inscricao participante)
+        private void ValidarInclusao(Inscricao inscricao)
         {
-            if (participante.Evento != m_Atividade.Evento)
-                throw new ArgumentException("Participante deve ser do mesmo evento da sala.", nameof(participante));
+            if (!inscricao.Evento.Equals(m_Atividade.Evento))
+                throw new ArgumentException("A inscrição não é do mesmo evento da atividade.");
+
+            if (Obter(inscricao) != null)
+                throw new ArgumentException($"{inscricao.Pessoa.Nome.Valor} já está em {Nome}.");
+        }
+
+        private bool DentroDaFaixa(Inscricao inscricao, IntervaloInteiroPositivo? faixa)
+        {
+            if (faixa == null)
+                return true;
+
+            var idade = inscricao.Pessoa.DataNascimento?.CalcularIdadeEmAnos(
+                m_Atividade.Evento.PeriodoRealizacaoEvento.DataInicial);
+            return idade >= faixa.Minimo && idade <= faixa.Maximo;
         }
     }
 }

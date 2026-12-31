@@ -32,7 +32,7 @@ namespace EventoWeb.Secretaria.Persistencia.Mapeamentos
 
             Property(x => x.Nome, m =>
             {
-                m.Access(Accessor.Property);
+                m.Access(Accessor.NoSetter);
                 m.Column("nome");
                 m.Length(200);
                 m.NotNullable(true);
@@ -72,7 +72,9 @@ namespace EventoWeb.Secretaria.Persistencia.Mapeamentos
             Bag(x => x.Participantes, m =>
             {
                 m.Access(Accessor.NoSetter);
-                m.Cascade(Cascade.All);
+                m.Cascade(Cascade.All | Cascade.DeleteOrphans);
+                m.Inverse(true);
+                m.OrderBy(x => x.Id);
                 m.Key(k =>
                 {
                     k.Column("id_divisao_atividade");

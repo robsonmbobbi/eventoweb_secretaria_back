@@ -20,6 +20,6 @@ namespace EventoWeb.Secretaria.Negocio.Entidades.Atividades
 
         public virtual DivisaoAtividade Divisao { get; protected set; }
         public virtual Inscricao Inscricao { get; protected set; }
-        public virtual bool EhCoordenador { get; protected set; }
+        public virtual bool EhCoordenador { get; protected internal set; }
     }
 }

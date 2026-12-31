@@ -54,7 +54,9 @@ namespace EventoWeb.Secretaria.Persistencia.Mapeamentos
             Bag(x => x.TipoParticipantes, m =>
             {
                 m.Access(Accessor.NoSetter);
-                m.Cascade(Cascade.All);
+                m.Cascade(Cascade.All | Cascade.DeleteOrphans);
+                m.Inverse(true);
+                m.OrderBy(x => x.Id);
                 m.Key(k =>
                 {
                     k.Column("id_atividade");
@@ -66,7 +68,9 @@ namespace EventoWeb.Secretaria.Persistencia.Mapeamentos
             Bag(x => x.Divisoes, m =>
             {
                 m.Access(Accessor.NoSetter);
-                m.Cascade(Cascade.All);
+                m.Cascade(Cascade.All | Cascade.DeleteOrphans);
+                m.Inverse(true);
+                m.OrderBy(x => x.Id);
                 m.Key(k =>
                 {
                     k.Column("id_atividade");
