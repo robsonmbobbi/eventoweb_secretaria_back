@@ -1,51 +1,37 @@
+using EventoWeb.Secretaria.Relatorios.Aplicacao.Interfaces;
 using EventoWeb.Secretaria.Relatorios.Aplicacao.Servicos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace EventoWeb.Secretaria.WS.Controllers
+namespace EventoWeb.Secretaria.WS.Controllers;
+
+[Produces("application/json")]
+[Route("api/[controller]")]
+[ApiController]
+public class EtiquetasImpressaoController(
+    AppListagemEtiquetas appListagem,
+    AppEtiquetasCracha appCracha,
+    AppEtiquetasCaderninho appCaderninho) : ControllerBase
 {
+    // GET api/etiquetasimpressao/listar/5
+    /// <summary>Inscrições aceitas do evento, em ordem alfabética.</summary>
+    [HttpGet("listar/{idEvento}")]
+    [Authorize("Bearer")]
+    public IList<DTOInscritoEtiqueta> Listar(int idEvento) => appListagem.Listar(idEvento);
+
+    // POST api/etiquetasimpressao/cracha/5
+    /// <summary>PDF com as etiquetas de crachá das inscrições escolhidas.</summary>
+    [HttpPost("cracha/{idEvento}")]
     [Produces("application/pdf")]
-    [Route("api/[controller]")]
-    [ApiController]
-    public class EtiquetasImpressaoController : ControllerBase
-    {
-        private readonly AppEtiquetasCracha _appCracha;
-        private readonly AppEtiquetasCaderninho _appCaderninho;
+    [Authorize("Bearer")]
+    public IActionResult GerarEtiquetasCracha(int idEvento, [FromBody] DTOImpressaoEtiquetas dto) =>
+        File(appCracha.GerarEtiquetasCracha(idEvento, dto), "application/pdf", $"etiquetas-cracha-{idEvento}.pdf");
 
-        public EtiquetasImpressaoController(
-            AppEtiquetasCracha appCracha,
-            AppEtiquetasCaderninho appCaderninho)
-        {
-            _appCracha = appCracha ?? throw new ArgumentNullException(nameof(appCracha));
-            _appCaderninho = appCaderninho ?? throw new ArgumentNullException(nameof(appCaderninho));
-        }
-
-        /// <summary>
-        /// Gera etiquetas de crachá para todos os participantes aceitos no evento.
-        /// </summary>
-        /// <param name="idEvento">ID do evento.</param>
-        /// <returns>Arquivo PDF contendo as etiquetas de crachá.</returns>
-        [HttpGet("cracha/{idEvento}")]
-        [Produces("application/pdf", "application/json")]
-        //[Authorize("Bearer")]
-        public ActionResult GerarEtiquetasCracha(int idEvento)
-        {
-            var pdf = _appCracha.GerarEtiquetasCracha(idEvento);
-            return File(pdf, "application/pdf", $"etiquetas-cracha-{idEvento}.pdf");
-        }
-
-        /// <summary>
-        /// Gera etiquetas de caderninho para participantes aceitos e infantis de 10 a 12 anos.
-        /// </summary>
-        /// <param name="idEvento">ID do evento.</param>
-        /// <returns>Arquivo PDF contendo as etiquetas de caderninho.</returns>
-        [HttpGet("caderninho/{idEvento}")]
-        [Produces("application/pdf", "application/json")]
-        //[Authorize("Bearer")]
-        public ActionResult GerarEtiquetasCaderninho(int idEvento)
-        {
-            var pdf = _appCaderninho.GerarEtiquetasCaderninho(idEvento);
-            return File(pdf, "application/pdf", $"etiquetas-caderninho-{idEvento}.pdf");
-        }
-    }
+    // POST api/etiquetasimpressao/caderninho/5
+    /// <summary>PDF com as etiquetas de caderninho das inscrições escolhidas.</summary>
+    [HttpPost("caderninho/{idEvento}")]
+    [Produces("application/pdf")]
+    [Authorize("Bearer")]
+    public IActionResult GerarEtiquetasCaderninho(int idEvento, [FromBody] DTOImpressaoEtiquetas dto) =>
+        File(appCaderninho.GerarEtiquetasCaderninho(idEvento, dto), "application/pdf", $"etiquetas-caderninho-{idEvento}.pdf");
 }

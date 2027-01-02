@@ -1,119 +1,75 @@
-﻿using EventoWeb.Comum.Negocio.Entidades;
 using EventoWeb.Secretaria.Relatorios.Aplicacao.Interfaces;
 using iText.IO.Font.Constants;
 using iText.Kernel.Font;
 using iText.Kernel.Geom;
-using iText.Kernel.Pdf;
-using iText.Kernel.Pdf.Canvas;
 using iText.Layout;
 using iText.Layout.Element;
+using iText.Layout.Layout;
+using iText.Layout.Properties;
 
 namespace EventoWeb.Secretaria.Relatorios.Relatorios.Implementacoes
 {
+    /// <summary>Nome completo, quarto e atividades de cada inscrito.</summary>
     public class RelatorioEtiquetaCaderno : IGeradorEtiqueta<IEnumerable<DadosCadernoInscrito>>
     {
-        public byte[] GerarPdf(IEnumerable<DadosCadernoInscrito> inscritos)
+        private const float FONTE_NOME = 11;
+        private const float FONTE_INFORMACOES = 10;
+        private const float FONTE_MINIMA = 4;
+
+        private static readonly FolhaEtiquetas FOLHA = new(14.6f, 6.1f, 112.8f);
+
+        public byte[] GerarPdf(IEnumerable<DadosCadernoInscrito> inscritos, int posicaoInicial = 1)
         {
-            using var stream = new MemoryStream();
-            using var pdfWriter = new PdfWriter(stream);
+            var fonteNome = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD);
+            var fonteInformacoes = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_OBLIQUE);
 
-            var documentoPDF = new PdfDocument(pdfWriter);
-            var page = documentoPDF.AddNewPage(PageSize.LETTER);
-
-            var pdfCanvas = new PdfCanvas(page);
-
-            var tamanhoFonteNormal = 10;
-            var tamanhoFonteTitulo = 11;
-            var fonteBold = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD);
-            var fonteNormal = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_OBLIQUE);             
-
-            const float LarguraEtiqueta = 101.6f;
-            const float AlturaEtiqueta = 25.4f;
-            const float MargemSuperior = 0.4f;
-            const int TotalLinhasPag = 10;
-            var PosicaoYInicial = PageSize.LETTER.GetHeight() - 14.6f.MillimetersToPointsTextSharp();
-
-            var posicaoY = 0f;
-            var posicaoX = 0f;
-
-            var linha = 1;
-            var qualEtiqueta = 1;
-
-            foreach (var inscricao in inscritos)
+            return FOLHA.Gerar(inscritos, posicaoInicial, (pagina, area, inscrito) =>
             {
-                if (qualEtiqueta == 1)
-                    posicaoX = 6.1f.MillimetersToPointsTextSharp();
-                else
-                    posicaoX = 112.8f.MillimetersToPointsTextSharp();
+                using var canvas = new Canvas(pagina, area);
 
-                posicaoY = PosicaoYInicial - (AlturaEtiqueta * linha + MargemSuperior).MillimetersToPointsTextSharp();
+                // Com muitas atividades, a letra diminui até tudo caber na etiqueta.
+                var tamanho = FONTE_INFORMACOES;
+                while (tamanho > FONTE_MINIMA && !Cabe(canvas, area, Montar(inscrito, fonteNome, fonteInformacoes, tamanho)))
+                    tamanho -= 0.5f;
 
-                var canvas = new Canvas(
-                    page,
-                    new Rectangle(
-                        posicaoX, //x inicial 
-                        posicaoY, // y inicial
-                        LarguraEtiqueta.MillimetersToPointsTextSharp(), //x final
-                        (AlturaEtiqueta - MargemSuperior).MillimetersToPointsTextSharp())
-                    );
-
-                var paragrafoNome = new Paragraph(inscricao.Nome)
-                    .SetFont(fonteBold)
-                    .SetFontSize(tamanhoFonteTitulo)
-                    .SetTextAlignment(iText.Layout.Properties.TextAlignment.LEFT)
-                    .SetMarginLeft(2)
-                    .SetMarginRight(2);
-
-                var paragrafoInformacoes = new Paragraph();
-                paragrafoInformacoes
-                    .SetFont(fonteNormal)
-                    .SetFontSize(tamanhoFonteNormal)
-                    .SetTextAlignment(iText.Layout.Properties.TextAlignment.LEFT)
-                    .SetMarginLeft(2)
-                    .SetMarginRight(2);
-
-                if (!String.IsNullOrEmpty(inscricao.Quarto))
-                {
-                    paragrafoInformacoes
-                        .Add(new Text("Quarto: ").SetFont(fonteNormal).SimulateBold());
-                    paragrafoInformacoes
-                        .Add(new Text(inscricao.Quarto + " ").SimulateItalic());
-                }
-
-                foreach (var atividade in inscricao.Atividades)
-                {
-                    paragrafoInformacoes
-                        .Add(new Text($"{atividade.NomeAtividade}: ").SimulateBold());
-                    paragrafoInformacoes
-                        .Add(new Text($"{atividade.NomeDivisao} ").SimulateItalic());
-                }
-
-                canvas.Add(paragrafoNome);
-                canvas.Add(paragrafoInformacoes);
-
-                canvas.Close();
-
-                if (qualEtiqueta == 2)
-                {
-                    qualEtiqueta = 1;
-                    linha++;
-
-                    if (linha > TotalLinhasPag)
-                    {
-                        linha = 1;
-                        page = documentoPDF.AddNewPage(PageSize.LETTER);
-
-                        pdfCanvas = new PdfCanvas(page);
-                    }
-                }
-                else
-                    qualEtiqueta++;
-            }
-
-            documentoPDF.Close();
-
-            using var memStream = new MemoryStream(stream.GetBuffer());
-            return memStream.ToArray();
+                canvas.Add(Montar(inscrito, fonteNome, fonteInformacoes, tamanho));
+            });
         }
+
+        private static bool Cabe(Canvas canvas, Rectangle area, Div conteudo) =>
+            conteudo.CreateRendererSubTree()
+                .SetParent(canvas.GetRenderer())
+                .Layout(new LayoutContext(new LayoutArea(1, area.Clone())))
+                .GetStatus() == LayoutResult.FULL;
+
+        private static Div Montar(DadosCadernoInscrito inscrito, PdfFont fonteNome, PdfFont fonteInformacoes, float tamanho)
+        {
+            var informacoes = new Paragraph()
+                .SetFont(fonteInformacoes)
+                .SetFontSize(tamanho)
+                .SetTextAlignment(TextAlignment.LEFT)
+                .SetMarginLeft(2)
+                .SetMarginRight(2);
+
+            if (!string.IsNullOrEmpty(inscrito.Quarto))
+                Adicionar(informacoes, "Quarto", inscrito.Quarto);
+
+            foreach (var atividade in inscrito.Atividades)
+                Adicionar(informacoes, atividade.NomeAtividade, atividade.NomeDivisao);
+
+            return new Div()
+                .Add(new Paragraph(inscrito.Nome)
+                    .SetFont(fonteNome)
+                    .SetFontSize(Math.Min(FONTE_NOME, tamanho + 1))
+                    .SetTextAlignment(TextAlignment.LEFT)
+                    .SetMarginLeft(2)
+                    .SetMarginRight(2))
+                .Add(informacoes);
+        }
+
+        private static void Adicionar(Paragraph paragrafo, string rotulo, string valor) =>
+            paragrafo
+                .Add(new Text($"{rotulo}: ").SimulateBold())
+                .Add(new Text($"{valor} ").SimulateItalic());
     }
 }
